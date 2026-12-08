@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {days,reviewer} from './lib/rules.mjs';
+test('half days and invalid date ranges',()=>{assert.equal(days('2026-12-10','2026-12-10',true),.5);assert.equal(days('2026-02-30','2026-03-04',false),0);assert.equal(days('2026-12-10','2026-12-09',false),0);assert.equal(days('2026-12-10','2026-12-12',false),3)});
+test('review scope',()=>{assert.equal(reviewer('EMPLOYEE','e','p','e'),false);assert.equal(reviewer('MANAGER','m','e','m'),true);assert.equal(reviewer('MANAGER','m','e','n'),false);assert.equal(reviewer('HR_ADMIN','h','h','m'),false)});
