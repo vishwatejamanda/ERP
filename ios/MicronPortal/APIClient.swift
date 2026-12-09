@@ -124,6 +124,31 @@ final class APIClient: ObservableObject {
         noticeMessage = "Saved Face ID credentials removed."
     }
 
+    func downloadPDF(docId: String) async -> URL? {
+        busy = true
+        defer { busy = false }
+        guard let encoded = docId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "\(baseURL)/api/portal?pdf=\(encoded)") else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        req.setValue("ios", forHTTPHeaderField: "X-Portal-Client")
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: req)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(status) else {
+                errorMessage = "Unable to download PDF"
+                return nil
+            }
+            let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("micron-\(docId).pdf")
+            try data.write(to: fileURL)
+            return fileURL
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
     func sendAction(_ payload: [String: Any], successText: String = "Saved.") async -> Bool {
         busy = true
         errorMessage = nil

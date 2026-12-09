@@ -39,6 +39,49 @@ struct PortalRow: Codable, Identifiable {
         return obj
     }
 
+    var decisionNote: String? {
+        parsedBody["decisionNote"] as? String
+    }
+
+    var summaryText: String? {
+        (parsedBody["summary"] as? String) ?? (parsedBody["feedback"] as? String) ?? (parsedBody["cover"] as? String)
+    }
+
+    var progressValue: Double? {
+        (parsedBody["progress"] as? NSNumber)?.doubleValue
+    }
+
+    var amountValue: Double {
+        (parsedBody["amount"] as? NSNumber)?.doubleValue ?? 0
+    }
+
+    var shiftIn: String? { parsedBody["in"] as? String }
+    var shiftOut: String? { parsedBody["out"] as? String }
+
+    var earningsRows: [(String, Double)] {
+        let b = parsedBody
+        if let gross = (b["Gross salary"] as? NSNumber)?.doubleValue {
+            return [("Monthly salary", gross)]
+        }
+        return [
+            ("Basic salary", (b["basic"] as? NSNumber)?.doubleValue ?? 0),
+            ("House rent allowance", (b["hra"] as? NSNumber)?.doubleValue ?? 0),
+            ("Other allowance", (b["allowance"] as? NSNumber)?.doubleValue ?? 0)
+        ]
+    }
+
+    var deductionRows: [(String, Double)] {
+        let b = parsedBody
+        if let tuition = (b["MBA tuition deduction"] as? NSNumber)?.doubleValue {
+            return [("MBA college tuition", tuition)]
+        }
+        return [
+            ("Provident fund", (b["pf"] as? NSNumber)?.doubleValue ?? 0),
+            ("Professional tax", (b["professionalTax"] as? NSNumber)?.doubleValue ?? 0),
+            ("Tax deducted at source", (b["tds"] as? NSNumber)?.doubleValue ?? 0)
+        ]
+    }
+
     var noteText: String? {
         parsedBody["note"] as? String
     }
@@ -83,6 +126,7 @@ struct PortalResponse: Codable {
     let today: String
     let limits: [String: Double]
     let away: [AwayRow]
+    let audit: [PortalRow]?
     let passwordUnlockAt: Double?
     let twoFactor: TwoFactorState?
     let notificationsReadAt: Double?

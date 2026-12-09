@@ -44,9 +44,19 @@ struct ContentView: View {
                             Label("Calendar", systemImage: "calendar")
                         }
 
-                    PayrollProfileView(portal: portal)
+                    AttendanceView(portal: portal)
                         .tabItem {
-                            Label("Payroll & Profile", systemImage: "person.text.rectangle.fill")
+                            Label("Attendance", systemImage: "clock.fill")
+                        }
+
+                    PayrollView(portal: portal)
+                        .tabItem {
+                            Label("Payroll", systemImage: "indianrupeesign.circle.fill")
+                        }
+
+                    MoreServicesView(portal: portal)
+                        .tabItem {
+                            Label("More", systemImage: "ellipsis.circle.fill")
                         }
                 }
                 .tint(Color(red: 0.43, green: 0.16, blue: 0.85))

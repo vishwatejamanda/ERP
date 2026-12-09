@@ -133,7 +133,16 @@ export async function POST(req: NextRequest) {
                 if (r.kind !== 'Calendar') fail('Only calendar events or holidays can be removed');
                 if (r.owner !== u.id && !(r.owner === 'ALL' && u.role === 'HR_ADMIN')) fail('Access denied');
                 await tx.entry.delete({ where: { id: r.id } });
-            } else if (x.action === 'clock') { const active = rows.find(r => r.kind === 'Attendance' && r.status === 'Open'); if (x.title === 'Check out' && active) await tx.entry.update({ where: { id: active.id }, data: { status: 'Closed', body: JSON.stringify({ ...JSON.parse(active.body), out: new Date().toISOString() }) } }); else if (x.title === 'Check in' && !active && !rows.some(r => r.kind === 'Attendance' && r.start === today())) await record('Attendance', 'Shift', 'Open', { in: new Date().toISOString() }); else fail('Shift already recorded or closed'); }
+            } else if (x.action === 'clock') {
+                const active = rows.find(r => r.kind === 'Attendance' && r.status === 'Open');
+                if (x.title === 'Check out' && active) {
+                    await tx.entry.update({ where: { id: active.id }, data: { status: 'Closed', body: JSON.stringify({ ...JSON.parse(active.body), out: new Date().toISOString() }) } });
+                } else if (x.title === 'Check in' && !active) {
+                    await record('Attendance', 'Shift', 'Open', { in: new Date().toISOString() });
+                } else {
+                    fail('Shift already open — check out first');
+                }
+            }
             else if (x.action === 'complete') { const r = rows.find(r => r.id === x.id); if (!r || !['Learning', 'Performance', 'Benefits'].includes(r.kind)) return fail('Record unavailable'); await tx.entry.update({ where: { id: r.id }, data: { status: r.kind === 'Benefits' ? 'Enrolled' : 'Completed', body: JSON.stringify({ ...JSON.parse(r.body), progress: 100 }) } }); }
             else if (x.action === 'admin') { if (u.role !== 'HR_ADMIN') fail('HR access required'); if (x.kind === 'Department') { if (!x.note) fail('Enter a department'); await tx.employee.update({ where: { id: x.id }, data: { department: x.note } }); } else if (x.kind === 'Policy' && Object.hasOwn(limits, x.title)) { await tx.entry.upsert({ where: { id: 'policy-' + x.title }, update: { body: JSON.stringify({ days: x.amount }) }, create: { id: 'policy-' + x.title, owner: 'ALL', kind: 'Policy', title: x.title, start: today(), end: '', status: 'Active', body: JSON.stringify({ days: x.amount }) } }); } else fail('Invalid setting'); }
             else if (x.action === 'create') {
