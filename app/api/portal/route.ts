@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
 }
 const schema = z.object({ action: z.string(), email: z.string().max(254).optional(), password: z.string().max(72).optional(), kind: z.string().max(36).default(''), title: z.string().trim().max(150).default(''), status: z.string().max(24).default(''), start: z.string().max(10).default(''), end: z.string().max(10).default(''), note: z.string().trim().max(1200).default(''), id: z.string().max(100).default(''), half: z.boolean().default(false), file: z.string().max(350000).default(''), amount: z.number().finite().min(0).max(10000000).default(0) });
 export async function POST(req: NextRequest) {
+    try {
     if (!isPortalOrigin(req)) return json({ error: 'Invalid request origin' }, 403);
     if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return json({ error: 'Expected JSON' }, 415);
     const parsed = schema.safeParse(await req.json().catch(() => null)); if (!parsed.success) return json({ error: 'Check the form fields' }, 400);
@@ -154,6 +155,9 @@ export async function POST(req: NextRequest) {
             await record('Audit', x.action + ' ' + (x.kind || x.title), 'Recorded');
         }); return json({ ok: true });
     } catch (e) { const m = e instanceof Error ? e.message : ''; return bad(m.startsWith('FORM:') ? m.slice(5) : 'Could not save this change. Refresh and try again.'); }
+    } catch {
+        return json({ error: 'Server error while processing request' }, 500);
+    }
 }
 
 
