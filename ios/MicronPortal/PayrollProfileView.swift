@@ -115,6 +115,15 @@ struct PayrollProfileView: View {
                         Task { _ = await api.sendAction(["action": "logout"], successText: "Signed out.") }
                     }
                 }
+
+                Section {
+                    HStack {
+                        Spacer()
+                        BrandLogosView(lightText: false)
+                        Spacer()
+                    }
+                    .listRowBackground(Color.clear)
+                }
             }
             .navigationTitle("Payroll & Profile")
             .refreshable { await api.fetchPortal() }

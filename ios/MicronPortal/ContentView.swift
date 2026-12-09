@@ -1,5 +1,32 @@
 import SwiftUI
 
+struct BrandLogosView: View {
+    var lightText = true
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image("mlogo")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 20)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.white)
+                .cornerRadius(8)
+
+            HStack(spacing: 6) {
+                Image("sematrix")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                Text("Sematrix")
+                    .font(.headline.bold())
+                    .foregroundColor(lightText ? .white : Color(red: 0.12, green: 0.09, blue: 0.20))
+            }
+        }
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject var api: APIClient
 

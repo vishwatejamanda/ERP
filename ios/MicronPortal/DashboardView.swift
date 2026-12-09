@@ -46,7 +46,8 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     // Hero Banner
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        BrandLogosView(lightText: true)
                         Text(portal.me.department.uppercased())
                             .font(.caption.bold())
                             .tracking(1.2)

@@ -17,7 +17,8 @@ struct LoginView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        BrandLogosView(lightText: true)
                         Text("MICRON · SEMATRIX")
                             .font(.caption.bold())
                             .tracking(1.6)
