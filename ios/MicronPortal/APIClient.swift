@@ -3,9 +3,8 @@ import SwiftUI
 
 @MainActor
 final class APIClient: ObservableObject {
-    @Published var baseURL: String {
-        didSet { UserDefaults.standard.set(baseURL, forKey: "portal_base_url") }
-    }
+    let baseURL = "https://erp-beta-ashy.vercel.app"
+
     @Published var token: String? {
         didSet {
             if let token {
@@ -20,15 +19,15 @@ final class APIClient: ObservableObject {
     @Published var errorMessage: String?
     @Published var noticeMessage: String?
     @Published var mustChangePassword = false
+    @Published var hasFaceIDCredentials = BiometricAuth.hasSavedCredentials
 
     init() {
-        self.baseURL = UserDefaults.standard.string(forKey: "portal_base_url") ?? "http://localhost:3000"
+        UserDefaults.standard.removeObject(forKey: "portal_base_url")
         self.token = UserDefaults.standard.string(forKey: "portal_jwt")
     }
 
     private func endpointURL() throws -> URL {
-        let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        guard let url = URL(string: trimmed + "/api/portal") else {
+        guard let url = URL(string: baseURL + "/api/portal") else {
             throw NSError(domain: "Portal", code: 0, userInfo: [NSLocalizedDescriptionKey: "Invalid server URL"])
         }
         return url
@@ -37,6 +36,7 @@ final class APIClient: ObservableObject {
     private func makeRequest(method: String, body: [String: Any]? = nil) throws -> URLRequest {
         var req = URLRequest(url: try endpointURL())
         req.httpMethod = method
+        req.timeoutInterval = 20
         req.setValue("ios", forHTTPHeaderField: "X-Portal-Client")
         if let token {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -78,7 +78,7 @@ final class APIClient: ObservableObject {
         }
     }
 
-    func login(email: String, password: String) async {
+    func login(email: String, password: String, saveForFaceID: Bool = true) async {
         busy = true
         errorMessage = nil
         defer { busy = false }
@@ -95,6 +95,10 @@ final class APIClient: ObservableObject {
                 errorMessage = decoded.error ?? "Sign-in failed"
                 return
             }
+            if saveForFaceID {
+                BiometricAuth.saveCredentials(email: email, password: password)
+                hasFaceIDCredentials = true
+            }
             if let tok = decoded.token {
                 self.token = tok
             }
@@ -102,6 +106,22 @@ final class APIClient: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    func loginWithFaceID() async {
+        errorMessage = nil
+        do {
+            let creds = try await BiometricAuth.authenticateAndReadCredentials()
+            await login(email: creds.email, password: creds.password, saveForFaceID: false)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func clearFaceID() {
+        BiometricAuth.clearCredentials()
+        hasFaceIDCredentials = false
+        noticeMessage = "Saved Face ID credentials removed."
     }
 
     func sendAction(_ payload: [String: Any], successText: String = "Saved.") async -> Bool {

@@ -4,7 +4,7 @@ struct LoginView: View {
     @EnvironmentObject var api: APIClient
     @State private var email = "Vishwatejamanda@Micronin.onmicrosoft.com"
     @State private var password = ""
-    @State private var showServerConfig = false
+    @State private var rememberFaceID = true
 
     var body: some View {
         ZStack {
@@ -25,16 +25,55 @@ struct LoginView: View {
                         Text("Employee Portal")
                             .font(.largeTitle.bold())
                             .foregroundColor(.white)
-                        Text("Sign in with your portal credentials to access leave, calendar, payroll, and attendance.")
+                        Text("Sign in with your portal credentials or Face ID to access leave, calendar, payroll, and attendance.")
                             .font(.subheadline)
                             .foregroundColor(Color.white.opacity(0.82))
                     }
                     .padding(.top, 28)
 
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Sign in")
-                            .font(.title2.bold())
-                            .foregroundColor(Color(red: 0.12, green: 0.09, blue: 0.20))
+                        HStack {
+                            Text("Sign in")
+                                .font(.title2.bold())
+                                .foregroundColor(Color(red: 0.12, green: 0.09, blue: 0.20))
+                            Spacer()
+                            Label("Vercel API", systemImage: "checkmark.seal.fill")
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.green.opacity(0.14))
+                                .foregroundColor(.green)
+                                .clipShape(Capsule())
+                        }
+
+                        if BiometricAuth.isBiometricAvailable && api.hasFaceIDCredentials {
+                            Button {
+                                Task { await api.loginWithFaceID() }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: BiometricAuth.biometricLabel == "Touch ID" ? "touchid" : "faceid")
+                                        .font(.title3)
+                                    Text("Sign in with \(BiometricAuth.biometricLabel)")
+                                        .fontWeight(.semibold)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(Color(red: 0.96, green: 0.94, blue: 1.0))
+                                .foregroundColor(Color(red: 0.36, green: 0.13, blue: 0.71))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .stroke(Color(red: 0.77, green: 0.71, blue: 0.99), lineWidth: 1.5)
+                                )
+                                .cornerRadius(12)
+                            }
+                            .disabled(api.busy)
+
+                            HStack {
+                                Rectangle().frame(height: 1).foregroundColor(Color.secondary.opacity(0.25))
+                                Text("or use email").font(.caption).foregroundColor(.secondary)
+                                Rectangle().frame(height: 1).foregroundColor(Color.secondary.opacity(0.25))
+                            }
+                        }
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Email")
@@ -59,23 +98,11 @@ struct LoginView: View {
                                 .cornerRadius(10)
                         }
 
-                        DisclosureGroup("Portal API Server URL", isExpanded: $showServerConfig) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                TextField("https://your-app.vercel.app", text: $api.baseURL)
-                                    .textInputAutocapitalization(.never)
-                                    .keyboardType(.URL)
-                                    .autocorrectionDisabled()
-                                    .padding(10)
-                                    .background(Color(uiColor: .secondarySystemBackground))
-                                    .cornerRadius(8)
-                                Text("Set this to your deployed Vercel URL (or http://localhost:3000 in Simulator).")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                            }
-                            .padding(.top, 6)
+                        if BiometricAuth.isBiometricAvailable {
+                            Toggle("Enable \(BiometricAuth.biometricLabel) sign-in", isOn: $rememberFaceID)
+                                .font(.subheadline)
+                                .tint(Color(red: 0.43, green: 0.16, blue: 0.85))
                         }
-                        .font(.caption.bold())
-                        .tint(Color(red: 0.43, green: 0.16, blue: 0.85))
 
                         if let err = api.errorMessage {
                             Text(err)
@@ -84,7 +111,7 @@ struct LoginView: View {
                         }
 
                         Button {
-                            Task { await api.login(email: email, password: password) }
+                            Task { await api.login(email: email, password: password, saveForFaceID: rememberFaceID) }
                         } label: {
                             HStack {
                                 if api.busy { ProgressView().tint(.white) }
@@ -98,6 +125,10 @@ struct LoginView: View {
                             .cornerRadius(12)
                         }
                         .disabled(api.busy || email.isEmpty || password.isEmpty)
+
+                        Text("Server: \(api.baseURL)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
                     }
                     .padding(20)
                     .background(Color(uiColor: .systemBackground))

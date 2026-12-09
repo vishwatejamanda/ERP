@@ -91,6 +91,23 @@ struct PayrollProfileView: View {
                                 .foregroundColor(gaLinked ? .green : .accentColor)
                         }
                     }
+
+                    if BiometricAuth.isBiometricAvailable {
+                        HStack {
+                            Label("\(BiometricAuth.biometricLabel) Sign-In", systemImage: BiometricAuth.biometricLabel == "Touch ID" ? "touchid" : "faceid")
+                            Spacer()
+                            if api.hasFaceIDCredentials {
+                                Button("Disable", role: .destructive) {
+                                    api.clearFaceID()
+                                }
+                                .font(.caption.bold())
+                            } else {
+                                Text("Sign in with password to enable")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
                 }
 
                 Section {
