@@ -1,0 +1,54 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ipa.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS archive
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project MicronPortal.xcodeproj \
+            -scheme MicronPortal \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive \
+            -archivePath "${{ runner.temp }}/MicronPortal.xcarchive"
+
+      - name: Package .ipa
+        run: |
+          mkdir -p "${{ runner.temp }}/ipa/Payload"
+          cp -R "${{ runner.temp }}/MicronPortal.xcarchive/Products/Applications/MicronPortal.app" "${{ runner.temp }}/ipa/Payload/"
+          cd "${{ runner.temp }}/ipa"
+          zip -r "${{ github.workspace }}/MicronPortal.ipa" Payload
+
+      - name: Upload MicronPortal.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicronPortal-ipa
+          path: MicronPortal.ipa
+          if-no-files-found: error

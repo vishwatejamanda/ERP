@@ -12,8 +12,22 @@ const globalDb = globalThis as unknown as { portalDb?: PrismaClient };
 const db = globalDb.portalDb ??= new PrismaClient();
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const key = async () => new TextEncoder().encode((await db.secret.findUniqueOrThrow({ where: { id: 'jwt' } })).value);
-async function session(req: NextRequest) { try { const { payload } = await jwtVerify(req.cookies.get('portal')?.value || '', await key(), { algorithms: ['HS256'] }); const u = await db.employee.findUnique({ where: { id: String(payload.sub) } }); return u && u.version === payload.v ? u : null; } catch { return null; } }
-async function login(u: Employee, req: NextRequest) { const token = await new SignJWT({ v: u.version }).setProtectedHeader({ alg: 'HS256' }).setSubject(u.id).setExpirationTime('8h').sign(await key()); const res = json({ ok: true }); res.cookies.set('portal', token, { httpOnly: true, secure: req.nextUrl.protocol === 'https:', sameSite: 'strict', path: '/', maxAge: 28800 }); return res; }
+async function session(req: NextRequest) {
+    try {
+        const auth = req.headers.get('authorization');
+        const bearer = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+        const token = bearer || req.cookies.get('portal')?.value || '';
+        const { payload } = await jwtVerify(token, await key(), { algorithms: ['HS256'] });
+        const u = await db.employee.findUnique({ where: { id: String(payload.sub) } });
+        return u && u.version === payload.v ? u : null;
+    } catch { return null; }
+}
+async function login(u: Employee, req: NextRequest) {
+    const token = await new SignJWT({ v: u.version }).setProtectedHeader({ alg: 'HS256' }).setSubject(u.id).setExpirationTime('8h').sign(await key());
+    const res = json({ ok: true, token });
+    res.cookies.set('portal', token, { httpOnly: true, secure: req.nextUrl.protocol === 'https:', sameSite: 'strict', path: '/', maxAge: 28800 });
+    return res;
+}
 const safe = { id: true, name: true, email: true, department: true, manager: true, title: true, role: true };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const audit = (owner: string, title: string) => db.entry.create({ data: { owner, kind: 'Audit', title, start: today(), end: '', status: 'Recorded', body: '{}' } });
